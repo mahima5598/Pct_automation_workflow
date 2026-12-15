@@ -1,0 +1,28 @@
+{
+  "season": { "start": "2026-10-01", "end": "2027-04-30" },
+  "seed": "fictional-example-lottery",
+  "blocked": [
+    { "courtId": "north-court-1", "date": "2026-10-05", "start": "18:00", "end": "20:00" }
+  ],
+  "applications": [
+    {
+      "id": "example-doubles",
+      "members": [
+        { "name": "Example Player One", "memberNumber": "DEMO-1" },
+        { "name": "Example Player Two", "memberNumber": "DEMO-2" },
+        { "name": "Example Player Three", "memberNumber": "DEMO-3" },
+        { "name": "Example Player Four", "memberNumber": "DEMO-4" }
+      ],
+      "leaderEmail": "example@example.invalid",
+      "locationPreferences": ["north", "south", "east"],
+      "choices": [
+        { "day": 1, "start": "18:00", "hours": 2 },
+        { "day": 2, "start": "18:00", "hours": 2 },
+        { "day": 3, "start": "18:00", "hours": 2 },
+        { "day": 4, "start": "18:00", "hours": 2 },
+        { "day": 5, "start": "18:00", "hours": 2 },
+        { "day": 6, "start": "18:00", "hours": 2 }
+      ]
+    }
+  ]
+}
