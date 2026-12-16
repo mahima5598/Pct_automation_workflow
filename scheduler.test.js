@@ -100,7 +100,7 @@ test('exact closing boundaries and both hours must be on one court', () => {
   assert.equal(result.assignments[0].locationPriority, 2);
 });
 
-test('singles allow one/two hours outside prime time, including exact boundaries', () => {
+test('PDF singles rule allows one-hour prime time and weekend two-hour prime time', () => {
   for (const [start, hours] of [['16:00', 2], ['17:00', 1], ['22:00', 2]]) {
     const form = application('single');
     form.members = form.members.slice(0, 2);
@@ -110,11 +110,33 @@ test('singles allow one/two hours outside prime time, including exact boundaries
   for (const start of ['17:00', '18:00', '21:00']) {
     const form = application('single');
     form.members = form.members.slice(0, 2);
-    form.choices[0] = { day: 0, start, hours: 2 };
-    assert.throws(() => scheduleSeason(input([form])), /singles cannot overlap/);
+    form.choices[0] = { day: 1, start, hours: 2 };
+    assert.throws(() => scheduleSeason(input([form])), /two-hour singles cannot overlap/);
+  }
+  for (const [day, hours] of [[1, 1], [5, 1], [0, 2], [6, 2]]) {
+    const form = application('single');
+    form.members = form.members.slice(0, 2);
+    form.choices = [
+      { day, start: '18:00', hours },
+      { day, start: '19:00', hours },
+      { day, start: '20:00', hours },
+    ];
+    assert.equal(scheduleSeason(input([form])).summary.assigned, 1);
   }
 });
 
+test('accepts three through six choices and rejects incomplete or excessive forms', () => {
+  for (let count = 3; count <= 6; count++) {
+    const form = application('one');
+    form.choices = form.choices.slice(0, count);
+    assert.equal(scheduleSeason(input([form])).summary.assigned, 1);
+  }
+  for (const count of [2, 7]) {
+    const form = application('one');
+    form.choices = Array.from({ length: count }, (_, day) => ({ day, start: '18:00', hours: 2 }));
+    assert.throws(() => scheduleSeason(input([form])), /three to six/);
+  }
+});
 test('shared members prevent simultaneous assignments but permit different times', () => {
   const forms = [application('one'), application('two')];
   forms[1].members[0].memberNumber = forms[0].members[0].memberNumber;
@@ -169,7 +191,7 @@ test('malformed forms, rules and inventory fail explicitly', () => {
     [(value) => { value.season.start = '2026-02-30'; }, /real calendar date/],
     [(value) => { value.season.end = '2025-01-01'; }, /must not follow/],
     [(value) => { value.applications.push(value.applications[0]); }, /IDs must be unique/],
-    [(value) => { value.applications[0].choices.pop(); }, /six choices/],
+    [(value) => { value.applications[0].choices.length = 2; }, /three to six/],
     [(value) => { value.applications[0].choices[1] = value.applications[0].choices[0]; }, /distinct/],
     [(value) => { value.applications[0].choices[0].hours = 1; }, /doubles require/],
     [(value) => { value.applications[0].choices[0].start = '23:00'; }, /outside club hours/],

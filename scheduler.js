@@ -50,7 +50,7 @@ function timeValue(value, label) {
   return Number(value.slice(0, 2));
 }
 
-function validateApplication(application, index) {
+export function validateApplication(application, index) {
   const label = `applications[${index}]`;
   requireValue(application && typeof application === 'object', `${label} must be an object`);
   text(application.id, `${label}.id`);
@@ -69,13 +69,15 @@ function validateApplication(application, index) {
   requireValue(leader, `${label} leader must belong to the group`);
   text(application.leaderEmail, `${label}.leaderEmail`);
   requireValue(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(application.leaderEmail), `${label} has an invalid leader email`);
+  if (application.leaderPhone !== undefined) text(application.leaderPhone, `${label}.leaderPhone`);
   requireValue(Array.isArray(application.locationPreferences) &&
     application.locationPreferences.length === locations.length &&
     new Set(application.locationPreferences).size === locations.length &&
     application.locationPreferences.every((id) => locations.some((location) => location.id === id)),
   `${label} must rank north, south and east exactly once`);
-  requireValue(Array.isArray(application.choices) && application.choices.length === 6,
-    `${label} must have exactly six choices in priority order`);
+  requireValue(Array.isArray(application.choices) &&
+    application.choices.length >= 3 && application.choices.length <= 6,
+  `${label} must have three to six choices in priority order`);
   const choices = application.choices.map((choice, choiceIndex) => {
     const choiceLabel = `${label}.choices[${choiceIndex}]`;
     requireValue(choice && typeof choice === 'object', `${choiceLabel} must be an object`);
@@ -87,16 +89,21 @@ function validateApplication(application, index) {
       `${choiceLabel}: doubles require two hours`);
     const end = start + choice.hours;
     requireValue(start >= 7 && end <= 24, `${choiceLabel} is outside club hours`);
-    requireValue(application.members.length === 4 || !(start < 22 && end > 18),
-      `${choiceLabel}: singles cannot overlap 18:00-22:00 on any day`);
+    const weekday = choice.day >= 1 && choice.day <= 5;
+    requireValue(application.members.length === 4 || choice.hours === 1 ||
+      !weekday || !(start < 22 && end > 18),
+    `${choiceLabel}: two-hour singles cannot overlap weekday 18:00-22:00`);
     return { ...choice, startHour: start, endHour: end };
   });
-  requireValue(new Set(choices.map((choice) => `${choice.day}/${choice.start}/${choice.hours}`)).size === 6,
+  requireValue(new Set(choices.map((choice) => `${choice.day}/${choice.start}/${choice.hours}`)).size === choices.length,
     `${label} choices must be distinct`);
   return {
     ...application,
     choices,
-    leader: { name: leader.name, memberNumber: leader.memberNumber, email: application.leaderEmail },
+    leader: {
+      name: leader.name, memberNumber: leader.memberNumber, email: application.leaderEmail,
+      ...(application.leaderPhone === undefined ? {} : { phone: application.leaderPhone }),
+    },
   };
 }
 
@@ -212,7 +219,7 @@ export function scheduleSeason(input) {
       applicationId: application.id,
       lotteryPosition: index + 1,
       leader: application.leader,
-      reason: 'None of the six requested choices is available for the full season',
+      reason: 'None of the requested choices is available for the full season',
       attempts,
     });
   }

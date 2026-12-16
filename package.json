@@ -6,6 +6,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test",
-    "schedule": "node cli.js"
+    "schedule": "node cli.js",
+    "import-forms": "node import-cli.js"
   }
 }
