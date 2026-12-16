@@ -1,17 +1,20 @@
 # PCT seasonal court lottery
 
 A dependency-free Node.js 22+ scheduling algorithm. It creates a **plan**, not
-live court bookings. Form collection, membership verification, email delivery
-and Chelsea integration are not implemented.
+live court bookings. A [Jotform setup guide](jotform-setup.md) and CSV importer
+support application intake. Membership verification, email delivery and
+Chelsea integration are not implemented.
 
 ## Rules and lottery
 
-Each application has two members (singles) or four members (doubles), six
+Each application has two members (singles) or four members (doubles), three to six
 distinct choices ranked by priority, and all three locations ranked by
 preference. Each choice specifies weekday, start time and duration.
 Player one is the default leader; another group member can be selected.
 
-Singles can request one or two hours, but cannot overlap **6-10 pm on any day**.
+Singles can request one or two hours, but **two-hour singles cannot overlap
+Monday-Friday 6-10 pm**. One-hour weekday prime-time singles and two-hour
+weekend prime-time singles are allowed.
 Doubles must request two hours and may play during 6-10 pm. Sessions start
 on whole hours and must finish before the chosen location closes.
 
@@ -28,7 +31,7 @@ on whole hours and must finish before the chosen location closes.
 
 The algorithm accepts any number of forms; 1,600 members and approximately 250
 forms are planning context, not hard limits. It does not guarantee that everyone
-gets a slot: demand may exceed capacity or concentrate on the same six choices.
+gets a slot: demand may exceed capacity or concentrate on the same choices.
 This is a random-order priority lottery, not a maximum-placement optimizer.
 It gives each application one lottery entry, not each member. Members may appear
 on different applications but cannot receive simultaneous assignments; a
@@ -51,8 +54,8 @@ project's demo opening hours.
 
 Two-hour capacity uses `floor(daily hours / 2) × courts × 7`, not
 `weekly court-hours / 2`: North/South have an unused one-hour remainder per
-court/day when allocating only doubles. Singles have 13 eligible hours/day
-at North/South and 12 at East, excluding 6-10 pm. Capacities are theoretical,
+court/day when allocating only doubles. One-hour singles can use all open
+hours; two-hour singles are restricted during weekday prime time. Capacities are theoretical,
 before closures, coaching, maintenance, existing reservations or preference
 constraints. No fixed October-April dates are assumed; supply actual dates.
 
@@ -72,13 +75,13 @@ The example contains fictional data only.
 ## Input
 
 See `example.json` for a complete doubles form. For singles, provide two members
-and six legal one- or two-hour choices. The JSON object contains:
+and three to six legal one- or two-hour choices. The JSON object contains:
 
 - `season`: inclusive `start` and `end` dates as `YYYY-MM-DD`.
 - `applications`: array of forms, including `id`, `members` (each with `name`
   and `memberNumber` as strings, preserving leading zeroes), `leaderEmail`,
   optional `leaderMemberNumber`, `locationPreferences` and `choices`.
-- `choices`: exactly six distinct `{ day, start, hours }` objects in priority
+- `choices`: three to six distinct `{ day, start, hours }` objects in priority
   order; day is `0` Sunday through `6` Saturday, start is `HH:00` in 24-hour
   time, and hours is `1` or `2`.
 - `blocked`: optional date-specific unavailable intervals
@@ -111,8 +114,8 @@ leader contact and failed earlier choices. The summary accounts for every form.
 Every result is marked `planning-only`; there is no fallback to fictional
 "live" availability and no booking confirmation.
 
-A future form adapter should map submissions to this schema and verify member
-numbers against the club roster. Before real bookings, fetch authoritative
+The CSV importer maps staff-approved submissions to this schema; staff must
+verify member numbers, account balances and main-draw deadlines. Before real bookings, fetch authoritative
 court inventory server-side, import unavailable intervals, and recheck and
 reserve all occurrences transactionally through the booking system. Do not
 reuse the non-member demo's advance-booking windows for seasonal PCT allocations.
